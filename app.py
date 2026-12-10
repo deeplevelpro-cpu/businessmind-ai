@@ -1,0 +1,136 @@
+import os
+import time
+from dotenv import load_dotenv
+import streamlit as st
+from google import genai
+from google.genai import types
+from google.genai.errors import APIError
+
+load_dotenv(".env", override=True)
+api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+
+st.set_page_config(page_title="BusinessMind AI", page_icon="💼", layout="centered")
+st.title("💼 BusinessMind AI")
+st.caption("Small businesses ke liye AI Business Assistant")
+
+if not api_key:
+    st.error(".env file mein GEMINI_API_KEY missing hai.")
+    st.stop()
+
+client = genai.Client(api_key=api_key)
+
+business_name = st.text_input("Business Ka Naam", placeholder="Maslan: Urban Threads")
+business_type = st.text_input("Business Ki Type / Products", placeholder="Maslan: Online clothing store, salon, cafe")
+output_lang = st.selectbox("Jawab Ki Zaban", ["Roman Urdu", "English"])
+
+tab1, tab2, tab3, tab4 = st.tabs([
+    "Customer Reply",
+    "Marketing Post",
+    "Product Writer",
+    "Business Advisor",
+])
+
+MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+
+def run_ai(system_prompt: str, user_prompt: str) -> str:
+    lang_rule = (
+        "Write the entire response in clear, natural Roman Urdu (Urdu written in English/Latin script). Keep brand names and technical terms clear."
+        if output_lang == "Roman Urdu"
+        else "Write the entire response in clear, natural English."
+    )
+    final_system = f"{system_prompt}\n{lang_rule}"
+
+    last_err = None
+    for model_name in MODELS:
+        for attempt in range(2):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=user_prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=final_system,
+                        temperature=0.7,
+                    ),
+                )
+                if response.text:
+                    return response.text.strip()
+            except APIError as e:
+                last_err = e
+                msg = str(e)
+                if "503" in msg or "UNAVAILABLE" in msg or "429" in msg or "RESOURCE_EXHAUSTED" in msg:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                break
+    raise RuntimeError(f"AI service abhi busy hai ya error aaya: {last_err}")
+
+def render_result(text: str, label: str = "Copy Text"):
+    st.markdown(text)
+    st.caption(label)
+    st.code(text, language=None)
+
+with tab1:
+    customer_msg = st.text_area("Customer Ka Message", placeholder="Customer ka sawal ya shikayat yahan paste karein...")
+    tone = st.selectbox("Andaz (Tone)", ["Friendly & Helpful", "Polite & Professional", "Short & Direct"], key="reply_tone")
+    if st.button("Generate Reply", key="btn_reply"):
+        if not customer_msg.strip():
+            st.warning("Pehle customer ka message likhein.")
+        else:
+            with st.spinner("Reply tayyar ho raha hai..."):
+                try:
+                    out = run_ai(
+                        f"You are a customer support assistant for {business_name or 'a business'} ({business_type or 'general business'}). Write a {tone} reply.",
+                        customer_msg,
+                    )
+                    render_result(out, "One-Click Copy Reply")
+                except Exception as err:
+                    st.error(str(err))
+
+with tab2:
+    promo_goal = st.text_input("Offer / Campaign Ka Topic", placeholder="Maslan: Weekend par 20% discount")
+    platform = st.selectbox("Platform", ["Instagram", "Facebook", "WhatsApp Broadcast"])
+    if st.button("Generate Post", key="btn_promo"):
+        if not promo_goal.strip():
+            st.warning("Pehle campaign ka topic likhein.")
+        else:
+            with st.spinner("Marketing post likhi ja rahi hai..."):
+                try:
+                    out = run_ai(
+                        f"You are a marketing copywriter for {business_name or 'a business'} ({business_type or 'general business'}).",
+                        f"Create a high-converting {platform} post for: {promo_goal}. Include a hook, key details, and a clear call to action.",
+                    )
+                    render_result(out, "One-Click Copy Post")
+                except Exception as err:
+                    st.error(str(err))
+
+with tab3:
+    product_name = st.text_input("Product Ka Naam", placeholder="Maslan: Cotton Oversized Hoodie")
+    product_details = st.text_area("Khasoosiyat / Qeemat / Material", placeholder="Maslan: 400 GSM fleece, unisex, Rs. 3,499")
+    if st.button("Write Description", key="btn_prod"):
+        if not product_name.strip():
+            st.warning("Pehle product ka naam likhein.")
+        else:
+            with st.spinner("Description likhi ja rahi hai..."):
+                try:
+                    out = run_ai(
+                        f"You are an e-commerce copywriter for {business_name or 'a business'} ({business_type or 'general business'}).",
+                        f"Write a clear, persuasive product description and 3 bullet highlights for '{product_name}'. Details: {product_details}",
+                    )
+                    render_result(out, "One-Click Copy Description")
+                except Exception as err:
+                    st.error(str(err))
+
+with tab4:
+    challenge = st.text_area("Business Ka Masla Ya Sawal", placeholder="Maslan: Is mahine purane customers ko wapas kaise layein?")
+    if st.button("Get Advice", key="btn_adv"):
+        if not challenge.strip():
+            st.warning("Pehle apna sawal ya masla likhein.")
+        else:
+            with st.spinner("Tajziya ho raha hai..."):
+                try:
+                    out = run_ai(
+                        f"You are a practical business advisor for {business_name or 'a small business'} ({business_type or 'general business'}). Give actionable, step-by-step advice.",
+                        challenge,
+                    )
+                    render_result(out, "One-Click Copy Advice")
+                except Exception as err:
+                    st.error(str(err))
