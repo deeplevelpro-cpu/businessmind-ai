@@ -65,6 +65,29 @@ def format_user_error(err: Exception) -> str:
         return "Internet ya network connection mein masla aaya hai. Connection check kar ke dobara try karein."
     return f"Request complete nahi ho saki. Dobara try karein ({msg[:180]})."
 
+def build_history_markdown(items: list[dict], filter_label: str) -> str:
+    biz_title = (business_name or "").strip() or "Not specified"
+    biz_kind = (business_type or "").strip() or "General small business"
+    lines = [
+        "# BusinessMind AI - Exported Output History",
+        f"- Exported At: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}",
+        f"- Business Name: {biz_title}",
+        f"- Business Type: {biz_kind}",
+        f"- Filter: {filter_label}",
+        f"- Total Items: {len(items)}",
+        "",
+    ]
+    for idx, item in enumerate(items, start=1):
+        lines.extend([
+            f"## {idx}. {item['tool']} ({item['lang']}) - {item['time']}",
+            "",
+            item["text"],
+            "",
+        ])
+    return "
+".join(lines).strip() + "
+"
+
 def run_ai(system_prompt: str, user_prompt: str) -> str:
     lang_rule = (
         "Write the entire response in clear, natural Roman Urdu (Urdu written in English/Latin script) that sounds like a real, polite Pakistani/South Asian small business owner on WhatsApp or social media. Avoid robotic phrasing and keep brand names and numbers clear."
@@ -228,20 +251,33 @@ st.subheader(f"🕒 Session Output History ({len(st.session_state.history)})")
 if not st.session_state.history:
     st.caption("Abhi is session mein koi output save nahi hua. Kisi bhi tab se message generate karein to yahan aa jayega.")
 else:
-    col_filter, col_clear = st.columns([3, 1])
+    col_filter, col_export, col_clear = st.columns([2, 1.3, 1])
     tool_options = ["All Tools"] + sorted({item["tool"] for item in st.session_state.history})
     with col_filter:
         selected_tool = st.selectbox("Filter By Tool", tool_options, key="history_filter")
+
+    filtered_items = [
+        item for item in st.session_state.history
+        if selected_tool == "All Tools" or item["tool"] == selected_tool
+    ]
+    export_md = build_history_markdown(filtered_items, selected_tool)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    with col_export:
+        st.write("")
+        st.download_button(
+            label="Export (.md)",
+            data=export_md,
+            file_name=f"businessmind_history_{stamp}.md",
+            mime="text/markdown",
+            key="btn_export_history",
+        )
     with col_clear:
         st.write("")
         if st.button("Clear History", key="btn_clear_history"):
             st.session_state.history = []
             st.rerun()
 
-    filtered_items = [
-        item for item in st.session_state.history
-        if selected_tool == "All Tools" or item["tool"] == selected_tool
-    ]
     for idx, item in enumerate(filtered_items):
         with st.expander(f"{item['time']} — {item['tool']} ({item['lang']})", expanded=(idx == 0)):
             st.code(item["text"], language=None)
