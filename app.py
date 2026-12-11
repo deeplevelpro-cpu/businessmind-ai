@@ -23,10 +23,11 @@ business_name = st.text_input("Business Ka Naam", placeholder="Maslan: Urban Thr
 business_type = st.text_input("Business Ki Type / Products", placeholder="Maslan: Online clothing store, salon, cafe")
 output_lang = st.selectbox("Jawab Ki Zaban", ["Roman Urdu", "English"])
 
-tab1, tab2, tab3, tab4 = st.tabs([
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "Customer Reply",
     "Marketing Post",
     "Product Writer",
+    "Sales Assistant",
     "Business Advisor",
 ])
 
@@ -120,6 +121,33 @@ with tab3:
                     st.error(str(err))
 
 with tab4:
+    sales_mode = st.selectbox(
+        "Sales Message Ki Type",
+        [
+            "WhatsApp Sales Pitch",
+            "Customer Follow-up Message",
+            "Objection Reply (Price / Trust)",
+        ],
+    )
+    sales_context = st.text_area(
+        "Product, Offer Ya Customer Ki Baat",
+        placeholder="Maslan: Hoodie Rs. 3,499 ki hai, customer keh raha hai price thori zyada hai",
+    )
+    if st.button("Generate Sales Message", key="btn_sales"):
+        if not sales_context.strip():
+            st.warning("Pehle product ya customer ki detail likhein.")
+        else:
+            with st.spinner("Sales message tayyar ho raha hai..."):
+                try:
+                    out = run_ai(
+                        f"You are a top-performing WhatsApp sales closer for {business_name or 'a small business'} ({business_type or 'general business'}). Write a persuasive, respectful, non-pushy {sales_mode} that builds trust and drives an order.",
+                        f"Task: {sales_mode}\nDetails: {sales_context}",
+                    )
+                    render_result(out, "One-Click Copy Sales Message")
+                except Exception as err:
+                    st.error(str(err))
+
+with tab5:
     challenge = st.text_area("Business Ka Masla Ya Sawal", placeholder="Maslan: Is mahine purane customers ko wapas kaise layein?")
     if st.button("Get Advice", key="btn_adv"):
         if not challenge.strip():
