@@ -1,5 +1,6 @@
 import os
 import time
+from datetime import datetime
 from dotenv import load_dotenv
 import streamlit as st
 from google import genai
@@ -16,6 +17,9 @@ st.caption("Small businesses ke liye AI Business Assistant")
 if not api_key:
     st.error(".env file mein GEMINI_API_KEY missing hai.")
     st.stop()
+
+if "history" not in st.session_state:
+    st.session_state.history = []
 
 client = genai.Client(api_key=api_key)
 
@@ -64,10 +68,16 @@ def run_ai(system_prompt: str, user_prompt: str) -> str:
                 break
     raise RuntimeError(f"AI service abhi busy hai ya error aaya: {last_err}")
 
-def render_result(text: str, label: str = "Copy Text"):
+def render_result(text: str, label: str = "Copy Text", tool_name: str = "AI Output"):
     st.markdown(text)
     st.caption(label)
     st.code(text, language=None)
+    st.session_state.history.insert(0, {
+        "time": datetime.now().strftime("%H:%M:%S"),
+        "tool": tool_name,
+        "lang": output_lang,
+        "text": text,
+    })
 
 with tab1:
     customer_msg = st.text_area("Customer Ka Message", placeholder="Customer ka sawal ya shikayat yahan paste karein...")
@@ -82,7 +92,7 @@ with tab1:
                         f"You are a customer support assistant for {business_name or 'a business'} ({business_type or 'general business'}). Write a {tone} reply.",
                         customer_msg,
                     )
-                    render_result(out, "One-Click Copy Reply")
+                    render_result(out, "One-Click Copy Reply", "Customer Reply")
                 except Exception as err:
                     st.error(str(err))
 
@@ -99,7 +109,7 @@ with tab2:
                         f"You are a marketing copywriter for {business_name or 'a business'} ({business_type or 'general business'}).",
                         f"Create a high-converting {platform} post for: {promo_goal}. Include a hook, key details, and a clear call to action.",
                     )
-                    render_result(out, "One-Click Copy Post")
+                    render_result(out, "One-Click Copy Post", f"Marketing Post ({platform})")
                 except Exception as err:
                     st.error(str(err))
 
@@ -116,7 +126,7 @@ with tab3:
                         f"You are an e-commerce copywriter for {business_name or 'a business'} ({business_type or 'general business'}).",
                         f"Write a clear, persuasive product description and 3 bullet highlights for '{product_name}'. Details: {product_details}",
                     )
-                    render_result(out, "One-Click Copy Description")
+                    render_result(out, "One-Click Copy Description", "Product Writer")
                 except Exception as err:
                     st.error(str(err))
 
@@ -143,7 +153,7 @@ with tab4:
                         f"You are a top-performing WhatsApp sales closer for {business_name or 'a small business'} ({business_type or 'general business'}). Write a persuasive, respectful, non-pushy {sales_mode} that builds trust and drives an order.",
                         f"Task: {sales_mode}\nDetails: {sales_context}",
                     )
-                    render_result(out, "One-Click Copy Sales Message")
+                    render_result(out, "One-Click Copy Sales Message", f"Sales Assistant ({sales_mode})")
                 except Exception as err:
                     st.error(str(err))
 
@@ -159,6 +169,18 @@ with tab5:
                         f"You are a practical business advisor for {business_name or 'a small business'} ({business_type or 'general business'}). Give actionable, step-by-step advice.",
                         challenge,
                     )
-                    render_result(out, "One-Click Copy Advice")
+                    render_result(out, "One-Click Copy Advice", "Business Advisor")
                 except Exception as err:
                     st.error(str(err))
+
+st.divider()
+st.subheader("🕒 Session Output History")
+if not st.session_state.history:
+    st.caption("Abhi is session mein koi output save nahi hua. Kisi bhi tab se message generate karein to yahan aa jayega.")
+else:
+    if st.button("Clear History", key="btn_clear_history"):
+        st.session_state.history = []
+        st.rerun()
+    for idx, item in enumerate(st.session_state.history):
+        with st.expander(f"{item['time']} — {item['tool']} ({item['lang']})", expanded=(idx == 0)):
+            st.code(item["text"], language=None)
