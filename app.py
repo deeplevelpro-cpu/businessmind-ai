@@ -15,17 +15,20 @@ st.title("💼 BusinessMind AI")
 st.caption("Small businesses ke liye AI Business Assistant")
 
 if not api_key:
-    st.error(".env file mein GEMINI_API_KEY missing hai.")
+    st.error(".env file mein GEMINI_API_KEY missing hai. Project root mein .env banayein aur GEMINI_API_KEY set karein.")
     st.stop()
 
 if "history" not in st.session_state:
     st.session_state.history = []
 
-client = genai.Client(api_key=api_key)
+with st.sidebar:
+    st.header("Business Profile")
+    business_name = st.text_input("Business Ka Naam", placeholder="Maslan: Urban Threads")
+    business_type = st.text_input("Business Ki Type / Products", placeholder="Maslan: Online clothing store, salon, cafe")
+    output_lang = st.selectbox("Jawab Ki Zaban", ["Roman Urdu", "English"])
+    st.caption("Yeh settings tamam tabs ke liye apply hongi.")
 
-business_name = st.text_input("Business Ka Naam", placeholder="Maslan: Urban Threads")
-business_type = st.text_input("Business Ki Type / Products", placeholder="Maslan: Online clothing store, salon, cafe")
-output_lang = st.selectbox("Jawab Ki Zaban", ["Roman Urdu", "English"])
+client = genai.Client(api_key=api_key)
 
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
     "Customer Reply",
@@ -37,6 +40,17 @@ tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
 ])
 
 MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+MAX_INPUT_CHARS = 4000
+
+def validate_text(value: str, label: str) -> bool:
+    cleaned = (value or "").strip()
+    if not cleaned:
+        st.warning(f"Pehle {label} likhein.")
+        return False
+    if len(cleaned) > MAX_INPUT_CHARS:
+        st.warning(f"{label} bohot lamba hai ({len(cleaned)} characters). Baraye meherbani {MAX_INPUT_CHARS} characters ke andar rakhein.")
+        return False
+    return True
 
 def run_ai(system_prompt: str, user_prompt: str) -> str:
     lang_rule = (
@@ -44,7 +58,8 @@ def run_ai(system_prompt: str, user_prompt: str) -> str:
         if output_lang == "Roman Urdu"
         else "Write the entire response in clear, natural English."
     )
-    final_system = f"{system_prompt}\n{lang_rule}"
+    biz_ctx = f"Business Name: {(business_name or 'Not specified').strip()} | Business Type: {(business_type or 'General small business').strip()}"
+    final_system = f"{system_prompt}\n{biz_ctx}\n{lang_rule}"
 
     last_err = None
     for model_name in MODELS:
@@ -52,14 +67,15 @@ def run_ai(system_prompt: str, user_prompt: str) -> str:
             try:
                 response = client.models.generate_content(
                     model=model_name,
-                    contents=user_prompt,
+                    contents=user_prompt.strip(),
                     config=types.GenerateContentConfig(
                         system_instruction=final_system,
                         temperature=0.7,
                     ),
                 )
-                if response.text:
+                if response.text and response.text.strip():
                     return response.text.strip()
+                last_err = RuntimeError("Empty response received from model.")
             except APIError as e:
                 last_err = e
                 msg = str(e)
@@ -67,7 +83,11 @@ def run_ai(system_prompt: str, user_prompt: str) -> str:
                     time.sleep(1.5 * (attempt + 1))
                     continue
                 break
-    raise RuntimeError(f"AI service abhi busy hai ya error aaya: {last_err}")
+            except Exception as e:
+                last_err = e
+                break
+
+    raise RuntimeError(f"AI service is currently busy or unavailable ({last_err}). Thori der baad dobara try karein.")
 
 def render_result(text: str, label: str = "Copy Text", tool_name: str = "AI Output"):
     st.markdown(text)
@@ -84,13 +104,11 @@ with tab1:
     customer_msg = st.text_area("Customer Ka Message", placeholder="Customer ka sawal ya shikayat yahan paste karein...")
     tone = st.selectbox("Andaz (Tone)", ["Friendly & Helpful", "Polite & Professional", "Short & Direct"], key="reply_tone")
     if st.button("Generate Reply", key="btn_reply"):
-        if not customer_msg.strip():
-            st.warning("Pehle customer ka message likhein.")
-        else:
+        if validate_text(customer_msg, "customer ka message"):
             with st.spinner("Reply tayyar ho raha hai..."):
                 try:
                     out = run_ai(
-                        f"You are a customer support assistant for {business_name or 'a business'} ({business_type or 'general business'}). Write a {tone} reply.",
+                        f"You are a customer support assistant. Write a {tone} reply.",
                         customer_msg,
                     )
                     render_result(out, "One-Click Copy Reply", "Customer Reply")
@@ -101,13 +119,11 @@ with tab2:
     promo_goal = st.text_input("Offer / Campaign Ka Topic", placeholder="Maslan: Weekend par 20% discount")
     platform = st.selectbox("Platform", ["Instagram", "Facebook", "WhatsApp Broadcast"])
     if st.button("Generate Post", key="btn_promo"):
-        if not promo_goal.strip():
-            st.warning("Pehle campaign ka topic likhein.")
-        else:
+        if validate_text(promo_goal, "campaign ka topic"):
             with st.spinner("Marketing post likhi ja rahi hai..."):
                 try:
                     out = run_ai(
-                        f"You are a marketing copywriter for {business_name or 'a business'} ({business_type or 'general business'}).",
+                        "You are a practical small-business marketing copywriter.",
                         f"Create a high-converting {platform} post for: {promo_goal}. Include a hook, key details, and a clear call to action.",
                     )
                     render_result(out, "One-Click Copy Post", f"Marketing Post ({platform})")
@@ -118,14 +134,13 @@ with tab3:
     product_name = st.text_input("Product Ka Naam", placeholder="Maslan: Cotton Oversized Hoodie")
     product_details = st.text_area("Khasoosiyat / Qeemat / Material", placeholder="Maslan: 400 GSM fleece, unisex, Rs. 3,499")
     if st.button("Write Description", key="btn_prod"):
-        if not product_name.strip():
-            st.warning("Pehle product ka naam likhein.")
-        else:
+        if validate_text(product_name, "product ka naam"):
             with st.spinner("Description likhi ja rahi hai..."):
                 try:
+                    details_clean = (product_details or "").strip() or "Not provided"
                     out = run_ai(
-                        f"You are an e-commerce copywriter for {business_name or 'a business'} ({business_type or 'general business'}).",
-                        f"Write a clear, persuasive product description and 3 bullet highlights for '{product_name}'. Details: {product_details}",
+                        "You are an e-commerce product copywriter.",
+                        f"Write a clear, persuasive product description and 3 bullet highlights for '{product_name.strip()}'. Details: {details_clean}",
                     )
                     render_result(out, "One-Click Copy Description", "Product Writer")
                 except Exception as err:
@@ -145,13 +160,11 @@ with tab4:
         placeholder="Maslan: Hoodie Rs. 3,499 ki hai, customer keh raha hai price thori zyada hai",
     )
     if st.button("Generate Sales Message", key="btn_sales"):
-        if not sales_context.strip():
-            st.warning("Pehle product ya customer ki detail likhein.")
-        else:
+        if validate_text(sales_context, "product ya customer ki detail"):
             with st.spinner("Sales message tayyar ho raha hai..."):
                 try:
                     out = run_ai(
-                        f"You are a top-performing WhatsApp sales closer for {business_name or 'a small business'} ({business_type or 'general business'}). Write a persuasive, respectful, non-pushy {sales_mode} that builds trust and drives an order.",
+                        f"You are a top-performing WhatsApp sales closer. Write a persuasive, respectful, non-pushy {sales_mode} that builds trust and drives an order.",
                         f"Task: {sales_mode}\nDetails: {sales_context}",
                     )
                     render_result(out, "One-Click Copy Sales Message", f"Sales Assistant ({sales_mode})")
@@ -172,13 +185,11 @@ with tab5:
         placeholder="Maslan: Original price Rs. 3,500, cost Rs. 1,800, weekend flash deal banani hai",
     )
     if st.button("Generate Offer", key="btn_offer"):
-        if not pricing_input.strip():
-            st.warning("Pehle price ya offer ki details likhein.")
-        else:
+        if validate_text(pricing_input, "price ya offer ki details"):
             with st.spinner("Offer tayyar ho rahi hai..."):
                 try:
                     out = run_ai(
-                        f"You are a pricing and promotional offer strategist for {business_name or 'a small business'} ({business_type or 'general business'}). Create a clear, attractive {offer_type} with compelling messaging while keeping profit margins healthy.",
+                        f"You are a pricing and promotional offer strategist. Create a clear, attractive {offer_type} with compelling messaging while keeping profit margins healthy.",
                         f"Offer Type: {offer_type}\nDetails: {pricing_input}",
                     )
                     render_result(out, "One-Click Copy Offer", f"Offer & Price ({offer_type})")
@@ -188,13 +199,11 @@ with tab5:
 with tab6:
     challenge = st.text_area("Business Ka Masla Ya Sawal", placeholder="Maslan: Is mahine purane customers ko wapas kaise layein?")
     if st.button("Get Advice", key="btn_adv"):
-        if not challenge.strip():
-            st.warning("Pehle apna sawal ya masla likhein.")
-        else:
+        if validate_text(challenge, "apna sawal ya masla"):
             with st.spinner("Tajziya ho raha hai..."):
                 try:
                     out = run_ai(
-                        f"You are a practical business advisor for {business_name or 'a small business'} ({business_type or 'general business'}). Give actionable, step-by-step advice.",
+                        "You are a practical business advisor. Give actionable, step-by-step advice.",
                         challenge,
                     )
                     render_result(out, "One-Click Copy Advice", "Business Advisor")
@@ -202,13 +211,24 @@ with tab6:
                     st.error(str(err))
 
 st.divider()
-st.subheader("🕒 Session Output History")
+st.subheader(f"🕒 Session Output History ({len(st.session_state.history)})")
 if not st.session_state.history:
     st.caption("Abhi is session mein koi output save nahi hua. Kisi bhi tab se message generate karein to yahan aa jayega.")
 else:
-    if st.button("Clear History", key="btn_clear_history"):
-        st.session_state.history = []
-        st.rerun()
-    for idx, item in enumerate(st.session_state.history):
+    col_filter, col_clear = st.columns([3, 1])
+    tool_options = ["All Tools"] + sorted({item["tool"] for item in st.session_state.history})
+    with col_filter:
+        selected_tool = st.selectbox("Filter By Tool", tool_options, key="history_filter")
+    with col_clear:
+        st.write("")
+        if st.button("Clear History", key="btn_clear_history"):
+            st.session_state.history = []
+            st.rerun()
+
+    filtered_items = [
+        item for item in st.session_state.history
+        if selected_tool == "All Tools" or item["tool"] == selected_tool
+    ]
+    for idx, item in enumerate(filtered_items):
         with st.expander(f"{item['time']} — {item['tool']} ({item['lang']})", expanded=(idx == 0)):
             st.code(item["text"], language=None)
