@@ -54,9 +54,9 @@ def validate_text(value: str, label: str) -> bool:
 
 def run_ai(system_prompt: str, user_prompt: str) -> str:
     lang_rule = (
-        "Write the entire response in clear, natural Roman Urdu (Urdu written in English/Latin script). Keep brand names and technical terms clear."
+        "Write the entire response in clear, natural Roman Urdu (Urdu written in English/Latin script) that sounds like a real, polite Pakistani/South Asian small business owner on WhatsApp or social media. Avoid robotic phrasing and keep brand names and numbers clear."
         if output_lang == "Roman Urdu"
-        else "Write the entire response in clear, natural English."
+        else "Write the entire response in clear, natural, human-sounding English suited to a small business owner."
     )
     biz_ctx = f"Business Name: {(business_name or 'Not specified').strip()} | Business Type: {(business_type or 'General small business').strip()}"
     final_system = f"{system_prompt}\n{biz_ctx}\n{lang_rule}"
@@ -70,7 +70,7 @@ def run_ai(system_prompt: str, user_prompt: str) -> str:
                     contents=user_prompt.strip(),
                     config=types.GenerateContentConfig(
                         system_instruction=final_system,
-                        temperature=0.7,
+                        temperature=0.65,
                     ),
                 )
                 if response.text and response.text.strip():
@@ -108,7 +108,7 @@ with tab1:
             with st.spinner("Reply tayyar ho raha hai..."):
                 try:
                     out = run_ai(
-                        f"You are a customer support assistant. Write a {tone} reply.",
+                        f"You are a customer support assistant. Write a {tone} reply that acknowledges the customer's message, gives a helpful answer or clear next step, and stays concise and easy to read.",
                         customer_msg,
                     )
                     render_result(out, "One-Click Copy Reply", "Customer Reply")
@@ -124,7 +124,7 @@ with tab2:
                 try:
                     out = run_ai(
                         "You are a practical small-business marketing copywriter.",
-                        f"Create a high-converting {platform} post for: {promo_goal}. Include a hook, key details, and a clear call to action.",
+                        f"Create a high-converting {platform} post for: {promo_goal}. Include a strong hook, scannable key details, and a clear call to action matched to {platform}.",
                     )
                     render_result(out, "One-Click Copy Post", f"Marketing Post ({platform})")
                 except Exception as err:
@@ -140,7 +140,7 @@ with tab3:
                     details_clean = (product_details or "").strip() or "Not provided"
                     out = run_ai(
                         "You are an e-commerce product copywriter.",
-                        f"Write a clear, persuasive product description and 3 bullet highlights for '{product_name.strip()}'. Details: {details_clean}",
+                        f"Write a clear, persuasive product description and 3 crisp bullet highlights (fit/material, everyday benefit, and buying confidence) for '{product_name.strip()}'. Details: {details_clean}",
                     )
                     render_result(out, "One-Click Copy Description", "Product Writer")
                 except Exception as err:
@@ -164,7 +164,7 @@ with tab4:
             with st.spinner("Sales message tayyar ho raha hai..."):
                 try:
                     out = run_ai(
-                        f"You are a top-performing WhatsApp sales closer. Write a persuasive, respectful, non-pushy {sales_mode} that builds trust and drives an order.",
+                        f"You are a top-performing WhatsApp sales closer. Write a natural, chat-friendly, respectful, non-pushy {sales_mode} that builds trust, addresses the exact situation cleanly, and ends with an easy next step.",
                         f"Task: {sales_mode}\nDetails: {sales_context}",
                     )
                     render_result(out, "One-Click Copy Sales Message", f"Sales Assistant ({sales_mode})")
@@ -189,7 +189,7 @@ with tab5:
             with st.spinner("Offer tayyar ho rahi hai..."):
                 try:
                     out = run_ai(
-                        f"You are a pricing and promotional offer strategist. Create a clear, attractive {offer_type} with compelling messaging while keeping profit margins healthy.",
+                        "You are a pricing and promotional offer strategist. Create a clear, attractive offer with compelling customer-facing copy while protecting healthy profit margins (never recommend pricing below cost unless explicitly asked).",
                         f"Offer Type: {offer_type}\nDetails: {pricing_input}",
                     )
                     render_result(out, "One-Click Copy Offer", f"Offer & Price ({offer_type})")
@@ -203,7 +203,7 @@ with tab6:
             with st.spinner("Tajziya ho raha hai..."):
                 try:
                     out = run_ai(
-                        "You are a practical business advisor. Give actionable, step-by-step advice.",
+                        "You are a practical small-business advisor. Give realistic, low-budget, step-by-step action items tailored to a small business.",
                         challenge,
                     )
                     render_result(out, "One-Click Copy Advice", "Business Advisor")
