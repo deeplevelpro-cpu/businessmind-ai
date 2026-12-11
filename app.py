@@ -27,11 +27,12 @@ business_name = st.text_input("Business Ka Naam", placeholder="Maslan: Urban Thr
 business_type = st.text_input("Business Ki Type / Products", placeholder="Maslan: Online clothing store, salon, cafe")
 output_lang = st.selectbox("Jawab Ki Zaban", ["Roman Urdu", "English"])
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
     "Customer Reply",
     "Marketing Post",
     "Product Writer",
     "Sales Assistant",
+    "Offer & Price",
     "Business Advisor",
 ])
 
@@ -158,6 +159,33 @@ with tab4:
                     st.error(str(err))
 
 with tab5:
+    offer_type = st.selectbox(
+        "Offer / Pricing Ki Type",
+        [
+            "Discount & Promo Offer",
+            "Combo / Bundle Deal",
+            "Price Justification & Value Pitch",
+        ],
+    )
+    pricing_input = st.text_area(
+        "Cost, Price Ya Offer Ki Details",
+        placeholder="Maslan: Original price Rs. 3,500, cost Rs. 1,800, weekend flash deal banani hai",
+    )
+    if st.button("Generate Offer", key="btn_offer"):
+        if not pricing_input.strip():
+            st.warning("Pehle price ya offer ki details likhein.")
+        else:
+            with st.spinner("Offer tayyar ho rahi hai..."):
+                try:
+                    out = run_ai(
+                        f"You are a pricing and promotional offer strategist for {business_name or 'a small business'} ({business_type or 'general business'}). Create a clear, attractive {offer_type} with compelling messaging while keeping profit margins healthy.",
+                        f"Offer Type: {offer_type}\nDetails: {pricing_input}",
+                    )
+                    render_result(out, "One-Click Copy Offer", f"Offer & Price ({offer_type})")
+                except Exception as err:
+                    st.error(str(err))
+
+with tab6:
     challenge = st.text_area("Business Ka Masla Ya Sawal", placeholder="Maslan: Is mahine purane customers ko wapas kaise layein?")
     if st.button("Get Advice", key="btn_adv"):
         if not challenge.strip():
