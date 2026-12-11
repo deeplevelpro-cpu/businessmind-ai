@@ -15,7 +15,7 @@ st.title("💼 BusinessMind AI")
 st.caption("Small businesses ke liye AI Business Assistant")
 
 if not api_key:
-    st.error(".env file mein GEMINI_API_KEY missing hai. Project root mein .env banayein aur GEMINI_API_KEY set karein.")
+    st.error("GEMINI_API_KEY nahi mili. Project root mein .env file banayein ya cloud secrets mein GEMINI_API_KEY set karein.")
     st.stop()
 
 if "history" not in st.session_state:
@@ -52,6 +52,19 @@ def validate_text(value: str, label: str) -> bool:
         return False
     return True
 
+def format_user_error(err: Exception) -> str:
+    msg = str(err)
+    upper = msg.upper()
+    if "API_KEY_INVALID" in upper or "PERMISSION_DENIED" in upper or "403" in upper or "401" in upper:
+        return "API key invalid ya unauthorized lag rahi hai. Apni GEMINI_API_KEY check karein."
+    if "429" in upper or "RESOURCE_EXHAUSTED" in upper or "QUOTA" in upper:
+        return "API rate limit ya quota full ho gaya hai. 1–2 minute ruk kar dobara try karein."
+    if "503" in upper or "UNAVAILABLE" in upper or "OVERLOADED" in upper:
+        return "AI model abhi busy hai. Thori der baad dobara try karein."
+    if "CONNECT" in upper or "NETWORK" in upper or "TIMED OUT" in upper or "TIMEOUT" in upper:
+        return "Internet ya network connection mein masla aaya hai. Connection check kar ke dobara try karein."
+    return f"Request complete nahi ho saki. Dobara try karein ({msg[:180]})."
+
 def run_ai(system_prompt: str, user_prompt: str) -> str:
     lang_rule = (
         "Write the entire response in clear, natural Roman Urdu (Urdu written in English/Latin script) that sounds like a real, polite Pakistani/South Asian small business owner on WhatsApp or social media. Avoid robotic phrasing and keep brand names and numbers clear."
@@ -87,7 +100,7 @@ def run_ai(system_prompt: str, user_prompt: str) -> str:
                 last_err = e
                 break
 
-    raise RuntimeError(f"AI service is currently busy or unavailable ({last_err}). Thori der baad dobara try karein.")
+    raise RuntimeError(format_user_error(last_err or Exception("Unknown error")))
 
 def render_result(text: str, label: str = "Copy Text", tool_name: str = "AI Output"):
     st.markdown(text)
@@ -124,7 +137,7 @@ with tab2:
                 try:
                     out = run_ai(
                         "You are a practical small-business marketing copywriter.",
-                        f"Create a high-converting {platform} post for: {promo_goal}. Include a strong hook, scannable key details, and a clear call to action matched to {platform}.",
+                        f"Create a high-converting {platform} post for: {promo_goal}. Include a hook, key details, and a clear call to action matched to {platform}.",
                     )
                     render_result(out, "One-Click Copy Post", f"Marketing Post ({platform})")
                 except Exception as err:
