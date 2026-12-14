@@ -30,13 +30,14 @@ with st.sidebar:
 
 client = genai.Client(api_key=api_key)
 
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
     "Customer Reply",
     "Marketing Post",
     "Product Writer",
     "Sales Assistant",
     "Offer & Price",
     "Business Advisor",
+    "Campaign Pack",
 ])
 
 MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
@@ -67,10 +68,18 @@ SAMPLES = {
         "Repeat Customers Plan": "Hamare paas pichle 3 mahine ke 180 customers ka WhatsApp data hai, is mahine repeat orders kaise barhayein?",
         "Slow Weekday Sales": "Monday se Thursday sales kam rehti hain, kam budget mein orders kaise improve karein?",
     },
+    "pack": {
+        "Winter Hoodie Launch": "Product: Cotton Oversized Hoodie (Rs. 3,499), 400 GSM fleece, unisex. Offer: 2 hoodies par Rs. 500 off aur free delivery. Goal: WhatsApp broadcast aur Instagram se orders lena.",
+        "Skincare Combo Promo": "Product: Vitamin C Serum + Moisturizer Set (Rs. 2,800), suit all skin types. Goal: DM inquiries ko jaldi order mein convert karna.",
+    },
 }
 
 def apply_sample(state_key: str, text: str):
     st.session_state[state_key] = text
+
+def clear_keys(keys: list[str]):
+    for k in keys:
+        st.session_state[k] = ""
 
 def validate_text(value: str, label: str) -> bool:
     cleaned = (value or "").strip()
@@ -164,9 +173,10 @@ def render_result(text: str, label: str = "Copy Text", tool_name: str = "AI Outp
     })
 
 with tab1:
-    c1, c2 = st.columns(2)
+    c1, c2, c3 = st.columns([1.4, 1.4, 1])
     c1.button("Sample: Late Order", key="samp_reply_1", on_click=apply_sample, args=("customer_msg_input", SAMPLES["reply"]["Late Order Inquiry"]))
     c2.button("Sample: Size Exchange", key="samp_reply_2", on_click=apply_sample, args=("customer_msg_input", SAMPLES["reply"]["Size Exchange Request"]))
+    c3.button("Clear", key="clr_reply", on_click=clear_keys, args=(["customer_msg_input"],))
     customer_msg = st.text_area("Customer Ka Message", key="customer_msg_input", placeholder="Customer ka sawal ya shikayat yahan paste karein...")
     tone = st.selectbox("Andaz (Tone)", ["Friendly & Helpful", "Polite & Professional", "Short & Direct"], key="reply_tone")
     if st.button("Generate Reply", key="btn_reply"):
@@ -179,9 +189,10 @@ with tab1:
                     st.error(str(err))
 
 with tab2:
-    p1, p2 = st.columns(2)
+    p1, p2, p3 = st.columns([1.4, 1.4, 1])
     p1.button("Sample: Weekend Sale", key="samp_promo_1", on_click=apply_sample, args=("promo_goal_input", SAMPLES["promo"]["Weekend 20% Flash Sale"]))
     p2.button("Sample: New Arrival", key="samp_promo_2", on_click=apply_sample, args=("promo_goal_input", SAMPLES["promo"]["New Arrival Drop"]))
+    p3.button("Clear", key="clr_promo", on_click=clear_keys, args=(["promo_goal_input"],))
     promo_goal = st.text_input("Offer / Campaign Ka Topic", key="promo_goal_input", placeholder="Maslan: Weekend par 20% discount")
     platform = st.selectbox("Platform", ["Instagram", "Facebook", "WhatsApp Broadcast"])
     if st.button("Generate Post", key="btn_promo"):
@@ -194,9 +205,11 @@ with tab2:
                     st.error(str(err))
 
 with tab3:
-    if st.button("Load Hoodie Sample", key="samp_prod_1"):
+    pr1, pr2 = st.columns([2, 1])
+    if pr1.button("Load Hoodie Sample", key="samp_prod_1"):
         st.session_state["prod_name_input"] = SAMPLES["prod"]["name"]
         st.session_state["prod_details_input"] = SAMPLES["prod"]["details"]
+    pr2.button("Clear", key="clr_prod", on_click=clear_keys, args=(["prod_name_input", "prod_details_input"],))
     product_name = st.text_input("Product Ka Naam", key="prod_name_input", placeholder="Maslan: Cotton Oversized Hoodie")
     product_details = st.text_area("Khasoosiyat / Qeemat / Material", key="prod_details_input", placeholder="Maslan: 400 GSM fleece, unisex, Rs. 3,499")
     if st.button("Write Description", key="btn_prod"):
@@ -210,9 +223,10 @@ with tab3:
                     st.error(str(err))
 
 with tab4:
-    s1, s2 = st.columns(2)
+    s1, s2, s3 = st.columns([1.4, 1.4, 1])
     s1.button("Sample: Price Objection", key="samp_sales_1", on_click=apply_sample, args=("sales_context_input", SAMPLES["sales"]["Price Objection (Rs. 3,499)"]))
     s2.button("Sample: Follow-up", key="samp_sales_2", on_click=apply_sample, args=("sales_context_input", SAMPLES["sales"]["Cart / Inquiry Follow-up"]))
+    s3.button("Clear", key="clr_sales", on_click=clear_keys, args=(["sales_context_input"],))
     sales_mode = st.selectbox("Sales Message Ki Type", ["WhatsApp Sales Pitch", "Customer Follow-up Message", "Objection Reply (Price / Trust)"])
     sales_context = st.text_area("Product, Offer Ya Customer Ki Baat", key="sales_context_input", placeholder="Maslan: Hoodie Rs. 3,499 ki hai, customer keh raha hai price thori zyada hai")
     if st.button("Generate Sales Message", key="btn_sales"):
@@ -225,9 +239,10 @@ with tab4:
                     st.error(str(err))
 
 with tab5:
-    o1, o2 = st.columns(2)
+    o1, o2, o3 = st.columns([1.4, 1.4, 1])
     o1.button("Sample: Combo Deal", key="samp_offer_1", on_click=apply_sample, args=("pricing_input_box", SAMPLES["offer"]["Weekend Bundle Offer"]))
     o2.button("Sample: Value Pitch", key="samp_offer_2", on_click=apply_sample, args=("pricing_input_box", SAMPLES["offer"]["Price Value Justification"]))
+    o3.button("Clear", key="clr_offer", on_click=clear_keys, args=(["pricing_input_box"],))
     offer_type = st.selectbox("Offer / Pricing Ki Type", ["Discount & Promo Offer", "Combo / Bundle Deal", "Price Justification & Value Pitch"])
     pricing_input = st.text_area("Cost, Price Ya Offer Ki Details", key="pricing_input_box", placeholder="Maslan: Original price Rs. 3,500, cost Rs. 1,800, weekend flash deal banani hai")
     if st.button("Generate Offer", key="btn_offer"):
@@ -240,9 +255,10 @@ with tab5:
                     st.error(str(err))
 
 with tab6:
-    a1, a2 = st.columns(2)
+    a1, a2, a3 = st.columns([1.4, 1.4, 1])
     a1.button("Sample: Repeat Orders", key="samp_adv_1", on_click=apply_sample, args=("challenge_input_box", SAMPLES["adv"]["Repeat Customers Plan"]))
     a2.button("Sample: Weekday Sales", key="samp_adv_2", on_click=apply_sample, args=("challenge_input_box", SAMPLES["adv"]["Slow Weekday Sales"]))
+    a3.button("Clear", key="clr_adv", on_click=clear_keys, args=(["challenge_input_box"],))
     challenge = st.text_area("Business Ka Masla Ya Sawal", key="challenge_input_box", placeholder="Maslan: Is mahine purane customers ko wapas kaise layein?")
     if st.button("Get Advice", key="btn_adv"):
         if validate_text(challenge, "apna sawal ya masla"):
@@ -250,6 +266,22 @@ with tab6:
                 try:
                     out = run_ai("You are a practical small-business advisor. Give realistic, low-budget, step-by-step action items tailored to a small business.", challenge)
                     render_result(out, "One-Click Copy Advice", "Business Advisor")
+                except Exception as err:
+                    st.error(str(err))
+
+with tab7:
+    pk1, pk2, pk3 = st.columns([1.4, 1.4, 1])
+    pk1.button("Sample: Hoodie Pack", key="samp_pack_1", on_click=apply_sample, args=("pack_input_box", SAMPLES["pack"]["Winter Hoodie Launch"]))
+    pk2.button("Sample: Skincare Pack", key="samp_pack_2", on_click=apply_sample, args=("pack_input_box", SAMPLES["pack"]["Skincare Combo Promo"]))
+    pk3.button("Clear", key="clr_pack", on_click=clear_keys, args=(["pack_input_box"],))
+    pack_brief = st.text_area("Product, Offer Aur Campaign Goal", key="pack_input_box", placeholder="Maslan: Product, price/offer, aur kahan se orders chahiyein...")
+    pack_focus = st.selectbox("Pack Ka Focus", ["Full Launch Pack (WhatsApp + Post + Follow-up)", "Quick Flash Sale Pack", "Repeat Customer Reactivation Pack"])
+    if st.button("Generate Campaign Pack", key="btn_pack"):
+        if validate_text(pack_brief, "campaign ki details"):
+            with st.spinner("Complete campaign pack tayyar ho raha hai..."):
+                try:
+                    out = run_ai("You are a hands-on small-business growth and copywriting strategist. Produce a structured, ready-to-use pack with clear headings: 1) WhatsApp Message, 2) Social Caption, 3) Quick Follow-Up / Closing Line, keeping copy practical and profit-safe.", f"Focus: {pack_focus}\nBrief: {pack_brief}")
+                    render_result(out, "One-Click Copy Campaign Pack", f"Campaign Pack ({pack_focus})")
                 except Exception as err:
                     st.error(str(err))
 
