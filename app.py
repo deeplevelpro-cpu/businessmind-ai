@@ -31,16 +31,16 @@ with st.sidebar:
 client = genai.Client(api_key=api_key)
 
 tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
-    "Customer Reply",
-    "Marketing Post",
-    "Product Writer",
-    "Sales Assistant",
-    "Offer & Price",
-    "Business Advisor",
+    "Replies",
+    "Posts",
+    "Products",
+    "Sales",
+    "Offers",
+    "Advisor",
     "Campaign Pack",
 ])
 
-MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
 MAX_INPUT_CHARS = 4000
 
 SAMPLES = {
@@ -127,9 +127,9 @@ def build_history_markdown(items: list[dict], filter_label: str) -> str:
 
 def run_ai(system_prompt: str, user_prompt: str) -> str:
     if output_lang == "Roman Urdu":
-        lang_rule = "Write the entire response in clear, natural Roman Urdu (Urdu written in English/Latin script) that sounds like a real, polite Pakistani/South Asian small business owner on WhatsApp or social media. End with a short line starting with 'Next Step:' giving one practical execution tip. Keep brand names and numbers clear."
+        lang_rule = "Write the entire response in clear, natural Roman Urdu (Urdu written in English/Latin script) that sounds like a real, polite Pakistani/South Asian small business owner on WhatsApp or social media. End with a short line starting with 'Next Step:' giving one practical execution tip. Keep brand names and numbers clear. Never use bracket placeholders like [Price] or [Customer Name]; write clean ready-to-send wording even from short inputs."
     else:
-        lang_rule = "Write the entire response in clear, natural, human-sounding English suited to a small business owner. End with a short line starting with 'Next Step:' giving one practical execution tip."
+        lang_rule = "Write the entire response in clear, natural, human-sounding English suited to a small business owner. End with a short line starting with 'Next Step:' giving one practical execution tip. Never use bracket placeholders like [Price] or [Customer Name]; write clean ready-to-send wording."
     biz_name_clean = (business_name or "Not specified").strip()
     biz_type_clean = (business_type or "General small business").strip()
     biz_ctx = f"Business Name: {biz_name_clean} | Business Type: {biz_type_clean}"
