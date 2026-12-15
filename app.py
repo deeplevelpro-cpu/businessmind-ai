@@ -23,8 +23,12 @@ if "history" not in st.session_state:
 
 with st.sidebar:
     st.header("Business Profile")
-    business_name = st.text_input("Business Ka Naam", placeholder="Maslan: Urban Threads")
-    business_type = st.text_input("Business Ki Type / Products", placeholder="Maslan: Online clothing store, salon, cafe")
+    p_col1, p_col2, p_col3 = st.columns(3)
+    p_col1.button("Clothing", key="preset_cloth", on_click=apply_biz_preset, args=("Clothing Store",))
+    p_col2.button("Skincare", key="preset_skin", on_click=apply_biz_preset, args=("Skincare & Beauty",))
+    p_col3.button("Cafe", key="preset_cafe", on_click=apply_biz_preset, args=("Cafe & Food",))
+    business_name = st.text_input("Business Ka Naam", key="biz_name_input", placeholder="Maslan: Urban Threads")
+    business_type = st.text_input("Business Ki Type / Products", key="biz_type_input", placeholder="Maslan: Online clothing store, salon, cafe")
     output_lang = st.selectbox("Jawab Ki Zaban", ["Roman Urdu", "English"])
     st.caption("Yeh settings tamam tabs ke liye apply hongi.")
 
@@ -73,6 +77,18 @@ SAMPLES = {
         "Skincare Combo Promo": "Product: Vitamin C Serum + Moisturizer Set (Rs. 2,800), suit all skin types. Goal: DM inquiries ko jaldi order mein convert karna.",
     },
 }
+
+
+BIZ_PRESETS = {
+    "Clothing Store": ("Urban Threads", "Online clothing store, hoodies, kurtis, COD across Pakistan"),
+    "Skincare & Beauty": ("Glow Rituals", "Skincare serums, moisturizers, beauty bundles"),
+    "Cafe & Food": ("Crave Corner", "Fresh snacks, coffee, dessert boxes, local delivery"),
+}
+
+def apply_biz_preset(preset_name: str):
+    biz_n, biz_t = BIZ_PRESETS[preset_name]
+    st.session_state["biz_name_input"] = biz_n
+    st.session_state["biz_type_input"] = biz_t
 
 def apply_sample(state_key: str, text: str):
     st.session_state[state_key] = text
