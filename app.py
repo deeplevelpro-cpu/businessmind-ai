@@ -37,7 +37,7 @@ with st.sidebar:
     st.header("Business Profile")
     p_col1, p_col2, p_col3 = st.columns(3)
     p_col1.button("Clothing", key="preset_cloth", on_click=apply_biz_preset, args=("Clothing Store",))
-    p_col2.button("Skincare", key="preset_skin", on_click=apply_biz_preset, args=("Skincare & Beauty",))
+    p_col2.button("Beauty", key="preset_skin", on_click=apply_biz_preset, args=("Skincare & Beauty",))
     p_col3.button("Cafe", key="preset_cafe", on_click=apply_biz_preset, args=("Cafe & Food",))
     business_name = st.text_input("Business Ka Naam", key="biz_name_input", placeholder="Maslan: Urban Threads")
     business_type = st.text_input("Business Ki Type / Products", key="biz_type_input", placeholder="Maslan: Online clothing store, salon, cafe")
@@ -263,11 +263,21 @@ with tab5:
     o3.button("Clear", key="clr_offer", on_click=clear_keys, args=(["pricing_input_box"],))
     offer_type = st.selectbox("Offer / Pricing Ki Type", ["Discount & Promo Offer", "Combo / Bundle Deal", "Price Justification & Value Pitch"])
     pricing_input = st.text_area("Cost, Price Ya Offer Ki Details", key="pricing_input_box", placeholder="Maslan: Original price Rs. 3,500, cost Rs. 1,800, weekend flash deal banani hai")
+    m1, m2 = st.columns(2)
+unit_cost = m1.number_input("Unit Cost (Rs.)", min_value=0, step=50, value=0, key="offer_unit_cost")
+sell_price = m2.number_input("Selling Price (Rs.)", min_value=0, step=50, value=0, key="offer_sell_price")
+margin_ctx = ""
+if sell_price > 0:
+    profit_rs = sell_price - unit_cost
+    margin_pct = (profit_rs / sell_price) * 100
+    st.caption(f"Estimated Profit: Rs. {profit_rs:,} | Margin: {margin_pct:.1f}%")
+    margin_ctx = f"\nUnit Cost: Rs. {unit_cost:,}, Selling Price: Rs. {sell_price:,}, Estimated Profit: Rs. {profit_rs:,} ({margin_pct:.1f}% margin)"
+
     if st.button("Generate Offer", key="btn_offer"):
         if validate_text(pricing_input, "price ya offer ki details"):
             with st.spinner("Offer tayyar ho rahi hai..."):
                 try:
-                    out = run_ai("You are a pricing and promotional offer strategist. Create a clear, attractive offer with compelling customer-facing copy while protecting healthy profit margins (never recommend pricing below cost unless explicitly asked).", f"Offer Type: {offer_type}\nDetails: {pricing_input}")
+                    out = run_ai("You are a pricing and promotional offer strategist. Create a clear, attractive offer with compelling customer-facing copy while protecting healthy profit margins (never recommend pricing below cost unless explicitly asked).", f"Offer Type: {offer_type}\nDetails: {pricing_input}{margin_ctx}")
                     render_result(out, "One-Click Copy Offer", f"Offer & Price ({offer_type})")
                 except Exception as err:
                     st.error(str(err))
