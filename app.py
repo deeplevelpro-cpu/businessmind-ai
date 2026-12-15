@@ -21,6 +21,18 @@ if not api_key:
 if "history" not in st.session_state:
     st.session_state.history = []
 
+BIZ_PRESETS = {
+    "Clothing Store": ("Urban Threads", "Online clothing store, hoodies, kurtis, COD across Pakistan"),
+    "Skincare & Beauty": ("Glow Rituals", "Skincare serums, moisturizers, beauty bundles"),
+    "Cafe & Food": ("Crave Corner", "Fresh snacks, coffee, dessert boxes, local delivery"),
+}
+
+def apply_biz_preset(preset_name: str):
+    biz_n, biz_t = BIZ_PRESETS[preset_name]
+    st.session_state["biz_name_input"] = biz_n
+    st.session_state["biz_type_input"] = biz_t
+
+
 with st.sidebar:
     st.header("Business Profile")
     p_col1, p_col2, p_col3 = st.columns(3)
@@ -79,16 +91,6 @@ SAMPLES = {
 }
 
 
-BIZ_PRESETS = {
-    "Clothing Store": ("Urban Threads", "Online clothing store, hoodies, kurtis, COD across Pakistan"),
-    "Skincare & Beauty": ("Glow Rituals", "Skincare serums, moisturizers, beauty bundles"),
-    "Cafe & Food": ("Crave Corner", "Fresh snacks, coffee, dessert boxes, local delivery"),
-}
-
-def apply_biz_preset(preset_name: str):
-    biz_n, biz_t = BIZ_PRESETS[preset_name]
-    st.session_state["biz_name_input"] = biz_n
-    st.session_state["biz_type_input"] = biz_t
 
 def apply_sample(state_key: str, text: str):
     st.session_state[state_key] = text
